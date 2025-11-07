@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Japanisch Trainer - Hiragana & Katakana</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  body {
+    background: linear-gradient(135deg, #0d0d0d 0%, #1a0a2e 100%);
+    color: #f5f5f5;
+    font-family: 'Segoe UI', sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  #modeSelection {
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+    align-items: center;
+    animation: fadeIn 0.5s;
+  }
+
+  #modeSelection h1 {
+    font-size: 3rem;
+    background: linear-gradient(135deg, #9a5bff, #ff4df0);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 20px;
+  }
+
+  .modeButtons {
+    display: flex;
+    gap: 30px;
+  }
+
+  .modeBtn {
+    padding: 30px 50px;
+    font-size: 1.5rem;
+    background: linear-gradient(135deg, #9a5bff, #ff4df0);
+    border: none;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all 0.3s;
+    color: white;
+    font-weight: bold;
+    box-shadow: 0 10px 30px rgba(154, 91, 255, 0.3);
+  }
+
+  .modeBtn:hover {
+    transform: translateY(-5px) scale(1.05);
+    box-shadow: 0 15px 40px rgba(255, 77, 240, 0.5);
+  }
+
+  #gameArea {
+    display: none;
+    width: 100%;
+    max-width: 800px;
+    padding: 20px;
+    animation: fadeIn 0.5s;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  #stats {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    text-align: right;
+    color: #aaa;
+    font-size: 1.2rem;
+    z-index: 100;
+  }
+
+  #stats div {
+    margin: 5px 0;
+  }
+
+  #combo {
+    position: fixed;
+    top: 100px;
+    right: 20px;
+    font-size: 2.5rem;
+    color: #ffd700;
+    text-shadow: 0 0 20px #ffd700;
+    display: none;
+    z-index: 100;
+    animation: pulse 0.5s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+  }
+
+  .gameTitle {
+    text-align: center;
+    font-size: 2rem;
+    margin-bottom: 30px;
+    background: linear-gradient(135deg, #9a5bff, #ff4df0);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  /* Klassischer Modus */
+  #classicGame {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+
+  #char {
+    font-size: 8rem;
+    color: #ff4df0;
+    text-shadow: 0 0 30px #ff4df0;
+    animation: float 2s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-20px); }
+  }
+
+  input {
+    padding: 15px 30px;
+    font-size: 1.5rem;
+    border: 2px solid #9a5bff;
+    border-radius: 15px;
+    outline: none;
+    text-align: center;
+    width: 300px;
+    background: rgba(26, 26, 26, 0.8);
+    color: white;
+    transition: all 0.3s;
+  }
+
+  input:focus {
+    border-color: #ff4df0;
+    box-shadow: 0 0 20px rgba(255, 77, 240, 0.5);
+  }
+
+  button {
+    padding: 15px 40px;
+    background: linear-gradient(135deg, #9a5bff, #7f3fff);
+    color: white;
+    border: none;
+    border-radius: 15px;
+    cursor: pointer;
+    transition: all 0.3s;
+    font-size: 1.2rem;
+    font-weight: bold;
+  }
+
+  button:hover {
+    transform: scale(1.05);
+    box-shadow: 0 10px 30px rgba(154, 91, 255, 0.5);
+  }
+
+  #feedback {
+    font-size: 1.5rem;
+    margin-top: 10px;
+    min-height: 40px;
+    font-weight: bold;
+  }
+
+  /* Rhythmus Modus */
+  #rhythmGame {
+    display: none;
+    position: relative;
+  }
+
+  #rhythmContainer {
+    position: relative;
+    width: 100%;
+    height: 500px;
+    background: rgba(26, 26, 26, 0.5);
+    border: 3px solid #9a5bff;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 0 40px rgba(154, 91, 255, 0.3);
+  }
+
+  #fallingChars {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+  }
+
+  .fallingChar {
+    position: absolute;
+    font-size: 3rem;
+    color: #ff4df0;
+    text-shadow: 0 0 20px #ff4df0;
+    animation: fall linear forwards;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20%;
+  }
+  
+  .fallingChar.lane0 { left: 0%; }
+  .fallingChar.lane1 { left: 20%; }
+  .fallingChar.lane2 { left: 40%; }
+  .fallingChar.lane3 { left: 60%; }
+  .fallingChar.lane4 { left: 80%; }
+
+  @keyframes fall {
+    from { 
+      top: -80px;
+      opacity: 0;
+    }
+    10% {
+      opacity: 1;
+    }
+    90% {
+      opacity: 1;
+    }
+    to { 
+      top: 500px;
+      opacity: 0;
+    }
+  }
+
+  .lane {
+    position: absolute;
+    width: 20%;
+    height: 100%;
+    border-left: 1px solid rgba(154, 91, 255, 0.2);
+    border-right: 1px solid rgba(154, 91, 255, 0.2);
+  }
+
+  .lane:nth-child(1) { left: 0%; }
+  .lane:nth-child(2) { left: 20%; }
+  .lane:nth-child(3) { left: 40%; }
+  .lane:nth-child(4) { left: 60%; }
+  .lane:nth-child(5) { left: 80%; }
+
+  #targetLine {
+    position: absolute;
+    bottom: 80px;
+    left: 0;
+    right: 0;
+    height: 5px;
+    background: linear-gradient(90deg, transparent, #4dff91, transparent);
+    box-shadow: 0 0 20px #4dff91;
+    z-index: 10;
+  }
+
+  #targetLine::before,
+  #targetLine::after {
+    content: '◆';
+    position: absolute;
+    top: -8px;
+    color: #4dff91;
+    font-size: 1.5rem;
+    text-shadow: 0 0 10px #4dff91;
+  }
+
+  #targetLine::before { left: 10px; }
+  #targetLine::after { right: 10px; }
+
+  #bpmSlider {
+    width: 250px;
+    height: 8px;
+    border-radius: 5px;
+    background: rgba(154, 91, 255, 0.3);
+    outline: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+  }
+
+  #bpmSlider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #9a5bff, #ff4df0);
+    cursor: pointer;
+    box-shadow: 0 0 10px rgba(255, 77, 240, 0.5);
+  }
+
+  #bpmSlider::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #9a5bff, #ff4df0);
+    cursor: pointer;
+    border: none;
+    box-shadow: 0 0 10px rgba(255, 77, 240, 0.5);
+  }
+
+  #musicToggle {
+    background: linear-gradient(135deg, #ff4df0, #9a5bff);
+    padding: 10px 20px;
+    font-size: 1rem;
+    margin-top: 10px;
+  }
+
+  #rhythmControls {
+    margin-top: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+  }
+
+  #bpmDisplay {
+    color: #aaa;
+    font-size: 1.1rem;
+  }
+
+  .backBtn {
+    background: linear-gradient(135deg, #444, #666);
+    margin-top: 20px;
+  }
+
+  .backBtn:hover {
+    background: linear-gradient(135deg, #555, #777);
+  }
+
+  .perfect { color: #ffd700 !important; text-shadow: 0 0 30px #ffd700 !important; }
+  .great { color: #4dff91 !important; text-shadow: 0 0 30px #4dff91 !important; }
+  .good { color: #4d9fff !important; text-shadow: 0 0 30px #4d9fff !important; }
+</style>
+</head>
+<body>
+
+  <div id="modeSelection">
+    <h1>🇯🇵 Japanisch Trainer</h1>
+    <div class="modeButtons">
+      <button class="modeBtn" onclick="startMode('classic')">
+        📚<br>Lernmodus
+      </button>
+      <button class="modeBtn" onclick="startMode('rhythm')">
+        🎵<br>Rhythmusmodus
+      </button>
+    </div>
+  </div>
+
+  <div id="gameArea">
+    <div id="stats">
+      <div>Level: <span id="level">1</span></div>
+      <div>Score: <span id="score">0</span></div>
+    </div>
+
+    <div id="combo">
+      <div style="font-size: 1rem; color: #aaa;">COMBO</div>
+      <div><span id="comboCount">0</span>x</div>
+    </div>
+
+    <!-- Klassischer Modus -->
+    <div id="classicGame">
+      <h2 class="gameTitle">📚 Lernmodus</h2>
+      <div id="char">あ</div>
+      <input id="answer" type="text" placeholder="Romaji eingeben..." autocomplete="off" />
+      <button id="checkBtn">Prüfen</button>
+      <div id="feedback"></div>
+    </div>
+
+    <!-- Rhythmus Modus -->
+    <div id="rhythmGame">
+      <h2 class="gameTitle">🎵 Rhythmusmodus</h2>
+      <div id="rhythmContainer">
+        <div class="lane"></div>
+        <div class="lane"></div>
+        <div class="lane"></div>
+        <div class="lane"></div>
+        <div class="lane"></div>
+        <div id="fallingChars"></div>
+        <div id="targetLine"></div>
+      </div>
+      <div id="rhythmControls">
+        <input id="rhythmAnswer" type="text" placeholder="Romaji eingeben..." autocomplete="off" />
+        <div id="feedback"></div>
+        <div id="bpmDisplay">
+          <div style="display: flex; align-items: center; gap: 15px; margin-top: 10px;">
+            <span>♪</span>
+            <input type="range" id="bpmSlider" min="60" max="200" value="120" step="10">
+            <span id="bpmValue">120</span> BPM
+          </div>
+        </div>
+        <button id="musicToggle" onclick="toggleMusic()">🎵 Musik: AN</button>
+      </div>
+    </div>
+
+    <button class="backBtn" onclick="backToMenu()">← Zurück zum Menü</button>
+  </div>
+
+<script>
+const levels = [
+  { 
+    name: "Hiragana Basis",
+    chars: { 
+      "あ":"a", "い":"i", "う":"u", "え":"e", "お":"o", 
+      "か":"ka", "き":"ki", "く":"ku", "け":"ke", "こ":"ko" 
+    }
+  },
+  { 
+    name: "Hiragana S-T",
+    chars: { 
+      "さ":"sa", "し":"shi", "す":"su", "せ":"se", "そ":"so", 
+      "た":"ta", "ち":"chi", "つ":"tsu", "て":"te", "と":"to" 
+    }
+  },
+  { 
+    name: "Hiragana N-H",
+    chars: { 
+      "な":"na", "に":"ni", "ぬ":"nu", "ね":"ne", "の":"no", 
+      "は":"ha", "ひ":"hi", "ふ":"fu", "へ":"he", "ほ":"ho" 
+    }
+  },
+  { 
+    name: "Katakana Basis",
+    chars: { 
+      "ア":"a", "イ":"i", "ウ":"u", "エ":"e", "オ":"o", 
+      "カ":"ka", "キ":"ki", "ク":"ku", "ケ":"ke", "コ":"ko" 
+    }
+  },
+];
+
+let mode = "";
+let level = 1;
+let score = 0;
+let combo = 0;
+let maxCombo = 0;
+let currentChar = "";
+let currentAnswer = "";
+let bpm = 120;
+let fallInterval;
+let waveInterval;
+let activeChars = [];
+let audioContext;
+let musicPlaying = false;
+let oscillators = [];
+let gainNode;
+let fallDuration = 3000; // Zeit die eine Note zum Fallen braucht (in ms)
+
+const elements = {
+  char: document.getElementById("char"),
+  answer: document.getElementById("answer"),
+  rhythmAnswer: document.getElementById("rhythmAnswer"),
+  feedback: document.getElementById("feedback"),
+  score: document.getElementById("score"),
+  level: document.getElementById("level"),
+  comboCount: document.getElementById("comboCount"),
+  bpmValue: document.getElementById("bpmValue")
+};
+
+function startMode(selectedMode) {
+  mode = selectedMode;
+  document.getElementById("modeSelection").style.display = "none";
+  document.getElementById("gameArea").style.display = "block";
+  
+  if (mode === "classic") {
+    document.getElementById("classicGame").style.display = "flex";
+    nextChar();
+    elements.answer.focus();
+  } else {
+    document.getElementById("rhythmGame").style.display = "block";
+    document.getElementById("combo").style.display = "block";
+    initAudio();
+    startRhythmGame();
+    elements.rhythmAnswer.focus();
+  }
+}
+
+function backToMenu() {
+  clearInterval(fallInterval);
+  clearInterval(waveInterval);
+  stopMusic();
+  activeChars.forEach(char => char.element.remove());
+  activeChars = [];
+  score = 0;
+  level = 1;
+  combo = 0;
+  maxCombo = 0;
+  
+  document.getElementById("modeSelection").style.display = "flex";
+  document.getElementById("gameArea").style.display = "none";
+  document.getElementById("classicGame").style.display = "none";
+  document.getElementById("rhythmGame").style.display = "none";
+  document.getElementById("combo").style.display = "none";
+  elements.feedback.textContent = "";
+  updateStats();
+}
+
+// === KLASSISCHER MODUS ===
+function nextChar() {
+  const set = levels[level - 1].chars;
+  const keys = Object.keys(set);
+  currentChar = keys[Math.floor(Math.random() * keys.length)];
+  currentAnswer = set[currentChar];
+  elements.char.textContent = currentChar;
+  elements.answer.value = "";
+  elements.feedback.textContent = "";
+}
+
+function checkAnswer() {
+  const user = elements.answer.value.trim().toLowerCase();
+  
+  if (user === currentAnswer) {
+    score += 10;
+    elements.feedback.textContent = "✅ Richtig!";
+    elements.feedback.style.color = "#4dff91";
+    
+    if (score >= level * 100 && level < levels.length) {
+      level++;
+      elements.feedback.textContent = `🎉 Level ${level} erreicht! ${levels[level-1].name}`;
+      setTimeout(nextChar, 1500);
+    } else {
+      setTimeout(nextChar, 500);
+    }
+  } else {
+    elements.feedback.textContent = `❌ Falsch! Richtig: ${currentAnswer}`;
+    elements.feedback.style.color = "#ff4d4d";
+  }
+  
+  updateStats();
+}
+
+// === RHYTHMUS MODUS ===
+function startRhythmGame() {
+  // Berechne wie viele Beats vorher die Noten spawnen müssen
+  const beatDuration = (60 / bpm) * 1000;
+  const beatsAhead = Math.ceil(fallDuration / beatDuration);
+  
+  // Starte erste Welle mit Vorlauf
+  setTimeout(() => {
+    spawnWave();
+  }, 100);
+}
+
+function spawnWave() {
+  const notesPerWave = 2 + Math.floor(level / 3);
+  const beatDuration = (60 / bpm) * 1000;
+  
+  let noteCount = 0;
+  fallInterval = setInterval(() => {
+    if (noteCount < notesPerWave) {
+      spawnChar();
+      noteCount++;
+    } else {
+      clearInterval(fallInterval);
+      // Pause zwischen Wellen: 4-6 Beats
+      const pauseDuration = beatDuration * (4 + Math.random() * 2);
+      waveInterval = setTimeout(() => {
+        spawnWave();
+      }, pauseDuration);
+    }
+  }, beatDuration);
+}
+
+function spawnChar() {
+  const set = levels[level - 1].chars;
+  const keys = Object.keys(set);
+  const char = keys[Math.floor(Math.random() * keys.length)];
+  const answer = set[char];
+  
+  // Zufällige Bahn (0-4)
+  const lane = Math.floor(Math.random() * 5);
+  
+  const charEl = document.createElement("div");
+  charEl.className = `fallingChar lane${lane}`;
+  charEl.textContent = char;
+  charEl.dataset.answer = answer;
+  charEl.dataset.lane = lane;
+  charEl.style.animationDuration = `${fallDuration}ms`;
+  
+  document.getElementById("fallingChars").appendChild(charEl);
+  
+  const charObj = {
+    element: charEl,
+    answer: answer,
+    lane: lane,
+    spawnTime: Date.now(),
+    targetTime: Date.now() + fallDuration // Wann es die Linie erreichen soll
+  };
+  
+  activeChars.push(charObj);
+  
+  setTimeout(() => {
+    if (charEl.parentNode) {
+      charEl.remove();
+      activeChars = activeChars.filter(c => c !== charObj);
+      if (activeChars.length === 0) {
+        combo = 0;
+        updateStats();
+      }
+    }
+  }, fallDuration);
+}
+
+function checkRhythmAnswer() {
+  const user = elements.rhythmAnswer.value.trim().toLowerCase();
+  elements.rhythmAnswer.value = "";
+  
+  if (activeChars.length === 0) return;
+  
+  const targetY = document.getElementById("targetLine").getBoundingClientRect().top;
+  
+  let closest = null;
+  let minDist = Infinity;
+  
+  activeChars.forEach(char => {
+    const rect = char.element.getBoundingClientRect();
+    const dist = Math.abs(rect.top + rect.height/2 - targetY);
+    if (dist < minDist) {
+      minDist = dist;
+      closest = char;
+    }
+  });
+  
+  if (closest && user === closest.answer) {
+    let timing, points, color;
+    
+    if (minDist < 20) {
+      timing = "PERFECT!";
+      points = 100;
+      color = "#ffd700";
+      closest.element.classList.add("perfect");
+    } else if (minDist < 60) {
+      timing = "GREAT!";
+      points = 75;
+      color = "#4dff91";
+      closest.element.classList.add("great");
+    } else if (minDist < 120) {
+      timing = "GOOD!";
+      points = 50;
+      color = "#4d9fff";
+      closest.element.classList.add("good");
+    } else {
+      timing = "OK!";
+      points = 25;
+      color = "#aaa";
+    }
+    
+    score += points + (combo * 5);
+    combo++;
+    maxCombo = Math.max(maxCombo, combo);
+    
+    elements.feedback.textContent = `${timing} +${points + (combo * 5)}`;
+    elements.feedback.style.color = color;
+    
+    setTimeout(() => {
+      if (closest.element.parentNode) {
+        closest.element.remove();
+      }
+    }, 200);
+    
+    activeChars = activeChars.filter(c => c !== closest);
+    
+    if (score >= level * 500 && level < levels.length) {
+      level++;
+      showLevelUp();
+    }
+  } else {
+    combo = 0;
+    elements.feedback.textContent = "❌ MISS!";
+    elements.feedback.style.color = "#ff4d4d";
+  }
+  
+  updateStats();
+}
+
+function showLevelUp() {
+  elements.feedback.textContent = `🎉 LEVEL UP! ${levels[level-1].name}`;
+  elements.feedback.style.color = "#ffd700";
+  elements.feedback.style.fontSize = "2rem";
+  setTimeout(() => {
+    elements.feedback.style.fontSize = "1.5rem";
+  }, 2000);
+}
+
+function updateStats() {
+  elements.score.textContent = score;
+  elements.level.textContent = level;
+  elements.comboCount.textContent = combo;
+}
+
+// === AUDIO SYSTEM ===
+function initAudio() {
+  if (!audioContext) {
+    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    gainNode = audioContext.createGain();
+    gainNode.connect(audioContext.destination);
+    gainNode.gain.value = 0.5; // Lauter!
+  }
+}
+
+function startMusic() {
+  if (musicPlaying) return;
+  musicPlaying = true;
+  
+  // Bass-Beat für jeden Beat
+  const playBeat = () => {
+    if (!musicPlaying) return;
+    
+    // Bass-Drum
+    const osc = audioContext.createOscillator();
+    const beatGain = audioContext.createGain();
+    
+    osc.connect(beatGain);
+    beatGain.connect(gainNode);
+    
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(80, audioContext.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(40, audioContext.currentTime + 0.1);
+    
+    beatGain.gain.setValueAtTime(0.8, audioContext.currentTime);
+    beatGain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+    
+    osc.start(audioContext.currentTime);
+    osc.stop(audioContext.currentTime + 0.3);
+    
+    const beatDuration = (60 / bpm) * 1000;
+    setTimeout(playBeat, beatDuration);
+  };
+  
+  // Melodie
+  const notes = [262, 294, 330, 392, 440, 494]; // C, D, E, G, A, B
+  const melody = [0, 2, 4, 2, 5, 4, 2, 0];
+  let noteIndex = 0;
+  
+  const playMelody = () => {
+    if (!musicPlaying) return;
+    
+    const osc = audioContext.createOscillator();
+    const noteGain = audioContext.createGain();
+    
+    osc.connect(noteGain);
+    noteGain.connect(gainNode);
+    
+    osc.type = 'square';
+    osc.frequency.value = notes[melody[noteIndex % melody.length]];
+    
+    noteGain.gain.setValueAtTime(0.4, audioContext.currentTime);
+    noteGain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.4);
+    
+    osc.start(audioContext.currentTime);
+    osc.stop(audioContext.currentTime + 0.4);
+    
+    noteIndex++;
+    
+    const beatDuration = (60 / bpm) * 1000;
+    setTimeout(playMelody, beatDuration);
+  };
+  
+  playBeat();
+  setTimeout(playMelody, 100); // Melodie leicht verzögert
+}
+
+function stopMusic() {
+  musicPlaying = false;
+  oscillators.forEach(osc => {
+    try { osc.stop(); } catch(e) {}
+  });
+  oscillators = [];
+}
+
+function toggleMusic() {
+  if (musicPlaying) {
+    stopMusic();
+    document.getElementById("musicToggle").textContent = "🎵 Musik: AUS";
+  } else {
+    initAudio();
+    startMusic();
+    document.getElementById("musicToggle").textContent = "🎵 Musik: AN";
+  }
+}
+
+// BPM Slider
+document.getElementById("bpmSlider").addEventListener("input", function() {
+  bpm = parseInt(this.value);
+  elements.bpmValue.textContent = bpm;
+  
+  // Restart wave mit neuem BPM - Musik wird automatisch angepasst
+  if (mode === "rhythm") {
+    clearInterval(fallInterval);
+    clearTimeout(waveInterval);
+    
+    // Entferne alle aktiven Zeichen
+    activeChars.forEach(char => {
+      if (char.element.parentNode) {
+        char.element.remove();
+      }
+    });
+    activeChars = [];
+    
+    // Starte neu mit neuem BPM
+    startRhythmGame();
+  }
+});
+
+// Event Listeners
+document.getElementById("checkBtn").addEventListener("click", checkAnswer);
+elements.answer.addEventListener("keypress", e => {
+  if (e.key === "Enter") checkAnswer();
+});
+elements.rhythmAnswer.addEventListener("keypress", e => {
+  if (e.key === "Enter") checkRhythmAnswer();
+});
+
+// Verhindere Fokus-Verlust
+elements.answer.addEventListener("blur", function() {
+  if (mode === "classic") setTimeout(() => this.focus(), 0);
+});
+elements.rhythmAnswer.addEventListener("blur", function() {
+  if (mode === "rhythm") setTimeout(() => this.focus(), 0);
+});
+</script>
+
+</body>
+</html>
